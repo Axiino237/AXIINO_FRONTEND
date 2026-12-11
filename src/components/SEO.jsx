@@ -24,9 +24,9 @@ const staticSeoConfig = {
     keywords: "enterprise HRMS, EDMS document automation, enterprise LMS, SRM procurement system, LIMS lab management, clinical ISMS software"
   },
   "/works": {
-    title: "Axiino Works | Web App & Software Project Portfolio",
-    description: "Explore completed client projects engineered by Axiino Technologies — responsive digital portals, brand platforms, and modern web applications.",
-    keywords: "Axiino portfolio, web development projects Chennai, software case studies, web app portfolio, corporate portal development"
+    title: "Axiino Works | Client Software, AI & Web App Portfolio",
+    description: "Explore live systems built by Axiino Technologies — SR Dollars and Builders, S2S Matrimony AI, Madir Intelligence, Axiino CRM, and UMSHIV Group.",
+    keywords: "Axiino portfolio, SR Dollars and Builders, S2S Matrimony, Madir Intelligence, Axiino CRM, web development projects Chennai, software case studies"
   },
   "/contact": {
     title: "Contact Axiino Technologies | Hire Software Developers in Chennai",
@@ -45,6 +45,16 @@ const staticSeoConfig = {
   }
 };
 
+const breadcrumbLabels = {
+  "/about": "About Us",
+  "/services": "Services",
+  "/products": "Products",
+  "/works": "Works",
+  "/contact": "Contact",
+  "/privacy": "Privacy Policy",
+  "/terms": "Terms & Conditions"
+};
+
 export default function SEO() {
   const location = useLocation();
 
@@ -55,12 +65,14 @@ export default function SEO() {
     }
 
     let config = staticSeoConfig[path];
+    let currentService = null;
 
     // Check dynamic service path: /services/:slug
     if (!config && path.startsWith("/services/")) {
       const slug = path.replace("/services/", "");
       const service = servicesData[slug];
       if (service) {
+        currentService = service;
         config = {
           title: service.metaTitle,
           description: service.metaDescription,
@@ -69,8 +81,10 @@ export default function SEO() {
       }
     }
 
+    const isNotFound = !config;
+
     // Fallback for 404
-    if (!config) {
+    if (isNotFound) {
       config = {
         title: "Page Not Found (404) | Axiino Technologies",
         description: "The requested page could not be found on Axiino Technologies. Explore our software development services and project portfolio.",
@@ -93,30 +107,94 @@ export default function SEO() {
       el.setAttribute("content", value);
     };
 
+    // ── Robots Directives (Prevent Soft-404 Indexing) ──
+    const robotsContent = isNotFound
+      ? "noindex, nofollow"
+      : "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
+    upsertMeta('meta[name="robots"]', 'name=robots', robotsContent);
+    upsertMeta('meta[name="googlebot"]', 'name=googlebot', robotsContent);
+    upsertMeta('meta[name="bingbot"]', 'name=bingbot', robotsContent);
+
     // ── Meta tags ──
     upsertMeta('meta[name="description"]', 'name=description', config.description);
     upsertMeta('meta[name="keywords"]', 'name=keywords', config.keywords);
 
     // ── Canonical URL ──
-    let canonical = document.querySelector('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.setAttribute("rel", "canonical");
-      document.head.appendChild(canonical);
-    }
     const canonicalUrl = path === "/" ? "https://www.axiino.com/" : `https://www.axiino.com${path}`;
-    canonical.setAttribute("href", canonicalUrl);
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (isNotFound) {
+      if (canonical) canonical.remove();
+    } else {
+      if (!canonical) {
+        canonical = document.createElement("link");
+        canonical.setAttribute("rel", "canonical");
+        document.head.appendChild(canonical);
+      }
+      canonical.setAttribute("href", canonicalUrl);
+    }
 
     // ── Open Graph ──
     upsertMeta('meta[property="og:title"]', 'property=og:title', config.title);
     upsertMeta('meta[property="og:description"]', 'property=og:description', config.description);
-    upsertMeta('meta[property="og:url"]', 'property=og:url', canonicalUrl);
+    upsertMeta('meta[property="og:url"]', 'property=og:url', isNotFound ? "https://www.axiino.com/" : canonicalUrl);
     upsertMeta('meta[property="og:image"]', 'property=og:image', 'https://www.axiino.com/logo.png');
 
     // ── Twitter Card ──
+    upsertMeta('meta[name="twitter:url"]', 'name=twitter:url', isNotFound ? "https://www.axiino.com/" : canonicalUrl);
     upsertMeta('meta[name="twitter:title"]', 'name=twitter:title', config.title);
     upsertMeta('meta[name="twitter:description"]', 'name=twitter:description', config.description);
     upsertMeta('meta[name="twitter:image"]', 'name=twitter:image', 'https://www.axiino.com/logo.png');
+
+    // ── Keep Homepage FAQ Schema strictly scoped to "/" ──
+    const homeFaqScript = document.getElementById("home-faq-schema");
+    if (homeFaqScript) {
+      if (path === "/") {
+        homeFaqScript.type = "application/ld+json";
+      } else {
+        homeFaqScript.type = "text/plain";
+      }
+    }
+
+    // ── Dynamic BreadcrumbList Schema per route ──
+    const existingBreadcrumb = document.getElementById("breadcrumb-schema-ld");
+    if (existingBreadcrumb) existingBreadcrumb.remove();
+
+    if (!isNotFound) {
+      const breadcrumbItems = [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.axiino.com/" }
+      ];
+      if (currentService) {
+        breadcrumbItems.push({
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Services",
+          "item": "https://www.axiino.com/services"
+        });
+        breadcrumbItems.push({
+          "@type": "ListItem",
+          "position": 3,
+          "name": currentService.shortTitle,
+          "item": canonicalUrl
+        });
+      } else if (path !== "/" && breadcrumbLabels[path]) {
+        breadcrumbItems.push({
+          "@type": "ListItem",
+          "position": 2,
+          "name": breadcrumbLabels[path],
+          "item": canonicalUrl
+        });
+      }
+
+      const breadcrumbScript = document.createElement("script");
+      breadcrumbScript.type = "application/ld+json";
+      breadcrumbScript.id = "breadcrumb-schema-ld";
+      breadcrumbScript.text = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": breadcrumbItems
+      }, null, 2);
+      document.head.appendChild(breadcrumbScript);
+    }
 
     // ── Dynamic Schema per route ──
     const existingPageSchema = document.getElementById("page-schema-ld");
@@ -174,18 +252,38 @@ export default function SEO() {
         "@type": "CollectionPage",
         "url": "https://www.axiino.com/works",
         "name": "Axiino Technologies Portfolio",
-        "description": "Completed software engineering and web application projects by Axiino Technologies."
+        "description": "Completed software engineering, AI platform, and web application projects by Axiino Technologies.",
+        "mainEntity": {
+          "@type": "ItemList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "SR Dollars and Builders", "url": "https://srdollarsandbuilders.com/" },
+            { "@type": "ListItem", "position": 2, "name": "S2S Matrimony", "url": "https://s2smatrimony.com/" },
+            { "@type": "ListItem", "position": 3, "name": "Madir Intelligence", "url": "https://madirintel.com/" },
+            { "@type": "ListItem", "position": 4, "name": "Axiino CRM", "url": "https://crm.axiino.com/" },
+            { "@type": "ListItem", "position": 5, "name": "UMSHIV Group", "url": "https://www.umshiv.com/" },
+            { "@type": "ListItem", "position": 6, "name": "Creativix Agency", "url": "https://creativix-eight.vercel.app/" },
+            { "@type": "ListItem", "position": 7, "name": "The First Step Solutions", "url": "https://www.thefirststepsolutions.com/" }
+          ]
+        }
       };
-    } else if (path.startsWith("/services/")) {
-      const slug = path.replace("/services/", "");
-      const s = servicesData[slug];
-      if (s) {
-        pageSchema = {
+    } else if (path === "/products") {
+      pageSchema = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "url": "https://www.axiino.com/products",
+        "name": "Axiino Technologies Enterprise Products Suite",
+        "description": "Enterprise frameworks and software products built by Axiino Technologies."
+      };
+    } else if (currentService) {
+      const s = currentService;
+      const schemas = [
+        {
           "@context": "https://schema.org",
           "@type": "Service",
           "name": s.title,
           "serviceType": s.shortTitle,
           "description": s.metaDescription,
+          "url": canonicalUrl,
           "provider": {
             "@type": "Organization",
             "name": "Axiino Technologies",
@@ -196,8 +294,23 @@ export default function SEO() {
             "@type": "Country",
             "name": "Worldwide"
           }
-        };
+        }
+      ];
+      if (Array.isArray(s.faqs) && s.faqs.length > 0) {
+        schemas.push({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": s.faqs.map((faq) => ({
+            "@type": "Question",
+            "name": faq.question,
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": faq.answer
+            }
+          }))
+        });
       }
+      pageSchema = schemas;
     }
 
     if (pageSchema) {

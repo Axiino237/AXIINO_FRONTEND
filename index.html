@@ -73,6 +73,7 @@
   ══════════════════════════════════════════════════════════ -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@AxiinoTech" />
+  <meta name="twitter:url" content="https://www.axiino.com/" />
   <meta name="twitter:title" content="Axiino Technologies | Custom Software &amp; AI Development" />
   <meta name="twitter:description"
     content="Axiino builds custom software, web and mobile applications, AI solutions and business automation for startups and growing businesses worldwide." />
@@ -240,24 +241,19 @@
     }
   </script>
 
-  <!-- 3. BreadcrumbList Schema -->
-  <script type="application/ld+json">
+  <!-- 3. BreadcrumbList Schema (Dynamic per route via SEO component) -->
+  <script type="application/ld+json" id="breadcrumb-schema-ld">
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.axiino.com/" },
-        { "@type": "ListItem", "position": 2, "name": "About Us", "item": "https://www.axiino.com/about" },
-        { "@type": "ListItem", "position": 3, "name": "Services", "item": "https://www.axiino.com/services" },
-        { "@type": "ListItem", "position": 4, "name": "Products", "item": "https://www.axiino.com/products" },
-        { "@type": "ListItem", "position": 5, "name": "Works", "item": "https://www.axiino.com/works" },
-        { "@type": "ListItem", "position": 6, "name": "Contact", "item": "https://www.axiino.com/contact" }
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.axiino.com/" }
       ]
     }
   </script>
 
-  <!-- 4. FAQPage Schema -->
-  <script type="application/ld+json">
+  <!-- 4. FAQPage Schema (Homepage visible FAQs) -->
+  <script type="application/ld+json" id="home-faq-schema">
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",

@@ -54,7 +54,7 @@ const projects = [
     description: "A community matrimony platform engineered with an AI-powered horoscope extraction and matching engine. Automatically extracts chart data from documents and delivers algorithmic compatibility matchmaking.",
     icon: <HeartHandshake className="text-rose-400" size={24} />,
     image: s2sImage,
-    url: "http://s2smatrimony.com/"
+    url: "https://s2smatrimony.com/"
   },
   {
     id: 3,
